@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Country Higher or Lower</title>
+  <style>
+:root {
+      --bg: #0b1220;
+      --bg-glow-1: rgba(56, 189, 248, 0.16);
+      --bg-glow-2: rgba(34, 197, 94, 0.10);
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --right: #22c55e;
+      --wrong: #ef4444;
+      --card-w: 260px;
+      --card-h: 380px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Layer 1: a deep sea-to-space gradient across the whole page. */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -5;
+      background:
+        radial-gradient(1200px 800px at 15% 0%, rgba(56,189,248,0.20), transparent 55%),
+        radial-gradient(1000px 700px at 85% 100%, rgba(34,197,94,0.14), transparent 55%),
+        radial-gradient(900px 900px at 50% 50%, rgba(30,64,175,0.22), transparent 70%),
+        linear-gradient(160deg, #0b1220 0%, #0a1020 45%, #060a14 100%);
+      pointer-events: none;
+    }
+
+    /* Layer 2: a faint dotted grid, faded at the edges. */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      background-image:
+        radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 26px 26px;
+      mask-image: radial-gradient(ellipse at center, black 25%, transparent 82%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 82%);
+      pointer-events: none;
+    }
+
+    /* Stars, fixed layer behind everything. */
+.stars {
+      position: fixed;
+      inset: 0;
+      z-index: -4;
+      pointer-events: none;
+      background-repeat: repeat;
+    }
+
+.stars.a {
+      background-image:
+        radial-gradient(1.4px 1.4px at 30px 60px, rgba(255,255,255,0.9), transparent),
+        radial-gradient(1.2px 1.2px at 180px 20px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1.6px 1.6px at 320px 140px,rgba(191,228,255,0.9), transparent),
+        radial-gradient(1.1px 1.1px at 90px 220px, rgba(255,255,255,0.6), transparent),
+        radial-gradient(1.3px 1.3px at 260px 300px,rgba(255,255,255,0.8), transparent),
+        radial-gradient(1.2px 1.2px at 420px 90px, rgba(191,228,255,0.7), transparent),
+        radial-gradient(1.5px 1.5px at 500px 240px,rgba(255,255,255,0.85), transparent),
+        radial-gradient(1.1px 1.1px at 380px 380px,rgba(255,255,255,0.6), transparent);
+      background-size: 560px 460px;
+      animation: drift 90s linear infinite;
+    }
+
+.stars.b {
+      background-image:
+        radial-gradient(1.1px 1.1px at 50px 40px, rgba(255,255,255,0.55), transparent),
+        radial-gradient(1.3px 1.3px at 230px 180px,rgba(191,228,255,0.6), transparent),
+        radial-gradient(1.0px 1.0px at 400px 60px, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1.4px 1.4px at 150px 350px,rgba(255,255,255,0.65), transparent),
+        radial-gradient(1.1px 1.1px at 470px 320px,rgba(255,255,255,0.45), transparent);
+      background-size: 620px 520px;
+      opacity: 0.8;
+      animation: drift 140s linear infinite reverse;
+    }
+
+    /* The stars drift sideways as if the sky is turning. */
+    @keyframes drift {
+      from { background-position: 0 0; }
+      to   { background-position: 560px 0; }
+    }
+
+    /* Layer: the globe, sitting behind the cards. */
+.globe {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: min(91vh, 864px);
+      height: min(91vh, 864px);
+      transform: translate(-50%, -50%);
+      z-index: -1;
+      opacity: 0.34;
+      pointer-events: none;
+    }
+
+    #surface {
+      animation: spin 80s linear infinite;
+      transform-origin: 100px 100px;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #surface,.stars.a,.stars.b { animation: none; }
+    }
+
+.top {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+
+.top a { color: var(--accent); text-decoration: none; }
+.scores { display: flex; gap: 1rem; }
+
+    h1 {
+      font-size: clamp(1.3rem, 5vw, 1.9rem);
+      text-align: center;
+      margin-bottom: 0.5rem;
+      position: relative;
+      z-index: 1;
+      letter-spacing: 0.02em;
+      text-shadow: 0 2px 18px rgba(56, 189, 248, 0.35);
+    }
+
+.subtitle {
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      text-align: center;
+      font-size: 0.95rem;
+      position: relative;
+      z-index: 1;
+    }
+
+.arena {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 1.25rem;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+.card {
+      font: inherit;
+      background: var(--card);
+      color: var(--text);
+      border: 2px solid transparent;
+      border-radius: 18px;
+      padding: 1.5rem 1.25rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      width: var(--card-w);
+      height: var(--card-h);
+      flex: 0 0 auto;
+      transform: scale(1);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      transition: background 0.15s, border-color 0.15s, border-width 0.15s, transform 0.15s;
+    }
+
+.card:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: #ffffff;
+      border-width: 4px;
+      transform: scale(1.05);
+      box-shadow: 0 0 22px rgba(255,255,255,0.35), 0 22px 50px rgba(0,0,0,0.5);
+    }
+
+.card:disabled { cursor: default; }
+.card.correct { border-color: var(--right); background: rgba(34,197,94,0.15); }
+.card.incorrect { border-color: var(--wrong); background: rgba(239,68,68,0.15); }
+
+.country {
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.2;
+      min-height: 2.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+.flagbox {
+      width: 85%;
+      aspect-ratio: 3 / 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    }
+
+.flagbox img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+.pop {
+      font-size: 1.15rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      text-align: center;
+      min-height: 2.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+.pop.hidden { color: var(--accent); font-size: 2rem; }
+
+.result {
+      margin-top: 1.75rem;
+      text-align: center;
+      font-size: 1.05rem;
+      min-height: 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+.restart {
+      font: inherit;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 0.7rem 1.4rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    @media (max-width: 640px) {
+:root { --card-w: 44vw; --card-h: 66vw; }
+.arena { gap: 0.75rem; }
+.card { padding: 1rem 0.7rem; border-radius: 14px; }
+.country,.pop { font-size: 1rem; }
+      body::after { background-size: 20px 20px; }
+.globe { width: 128vw; height: 128vw; opacity: 0.24; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="stars a"></div>
+  <div class="stars b"></div>
+
+  <div class="top">
+    <a href="index.html">Back to menu</a>
+    <div class="scores">
+      <span id="score">Score: 0</span>
+      <span id="best">Best: 0</span>
+    </div>
+  </div>
+
+  <h1>Country Higher or Lower</h1>
+  <p class="subtitle">Click the card with the higher population.</p>
+
+  <div class="arena" id="arena"></div>
+  <p class="result" id="result"></p>
+
+  <svg class="globe" viewBox="0 0 200 200" aria-hidden="true">
+    <defs>
+      <radialGradient id="sea" cx="34%" cy="28%" r="82%">
+        <stop offset="0%"   stop-color="#1d4ed8"/>
+        <stop offset="50%"  stop-color="#12277a"/>
+        <stop offset="100%" stop-color="#050b1c"/>
+      </radialGradient>
+
+      <radialGradient id="ball" cx="34%" cy="28%" r="80%">
+        <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.20"/>
+        <stop offset="42%"  stop-color="#000000" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#000000" stop-opacity="0.62"/>
+      </radialGradient>
+
+      <!-- A soft halo around the whole globe. -->
+      <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+        <stop offset="70%"  stop-color="#38bdf8" stop-opacity="0"/>
+        <stop offset="88%"  stop-color="#38bdf8" stop-opacity="0.20"/>
+        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+      </radialGradient>
+
+      <clipPath id="sphere">
+        <circle cx="100" cy="100" r="92"/>
+      </clipPath>
+    </defs>
+
+    <!-- Halo behind the globe. -->
+    <circle cx="100" cy="100" r="100" fill="url(#halo)"/>
+
+    <circle cx="100" cy="100" r="92" fill="url(#sea)"/>
+
+    <g id="surface" clip-path="url(#sphere)">
+      <g fill="#3fae6b" stroke="#0f3d2a" stroke-width="0.4" stroke-opacity="0.6">
+        <path d="M30 40 L42 34 L56 33 L68 36 L76 42 L82 40 L86 46
+                 L78 50 L74 56 L66 58 L62 66 L56 74 L50 82
+                 L46 88 L42 86 L40 78 L34 70 L30 58 L26 48 Z"/>
+        <path d="M56 90 L68 88 L74 92 L76 100 L74 112 L70 124
+                 L66 136 L62 142 L58 138 L56 126 L52 112 L50 100 Z"/>
+        <path d="M96 38 L110 33 L128 32 L146 34 L162 39 L170 46
+                 L164 54 L152 58 L140 62 L126 60 L112 58 L100 54
+                 L94 47 Z"/>
+        <path d="M98 64 L114 62 L126 68 L130 80 L128 94 L122 108
+                 L114 122 L106 132 L100 122 L94 106 L90 90 L92 76 Z"/>
+        <path d="M150 56 L166 52 L180 56 L186 66 L178 76 L168 82
+                 L156 84 L148 78 L144 68 Z"/>
+        <path d="M136 78 L146 76 L148 88 L142 100 L136 108
+                 L130 96 L130 84 Z"/>
+        <path d="M152 84 L164 82 L172 88 L168 96 L156 98 L150 92 Z"/>
+        <path d="M182 62 L188 60 L190 70 L184 76 L180 70 Z"/>
+        <path d="M148 112 L164 108 L176 112 L180 122 L172 132
+                 L158 134 L146 128 L142 120 Z"/>
+        <path d="M20 174 L60 168 L104 166 L148 168 L184 174
+                 L184 194 L18 194 Z"/>
+      </g>
+
+      <g fill="none" stroke="#bfe4ff" stroke-opacity="0.30" stroke-width="0.55">
+        <ellipse cx="100" cy="100" rx="92" ry="22"/>
+        <ellipse cx="100" cy="100" rx="92" ry="44"/>
+        <ellipse cx="100" cy="100" rx="92" ry="64"/>
+        <ellipse cx="100" cy="100" rx="92" ry="80"/>
+        <ellipse cx="100" cy="100" rx="28" ry="92"/>
+        <ellipse cx="100" cy="100" rx="52" ry="92"/>
+        <ellipse cx="100" cy="100" rx="72" ry="92"/>
+        <ellipse cx="100" cy="100" rx="88" ry="92"/>
+      </g>
+
+      <line x1="8" y1="100" x2="192" y2="100"
+            stroke="#fde68a" stroke-opacity="0.55" stroke-width="0.9"/>
+    </g>
+
+    <circle cx="100" cy="100" r="92" fill="url(#ball)"/>
+    <circle cx="100" cy="100" r="92" fill="none"
+            stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.7"/>
+  </svg>
+
+  <script>
+    // All 193 UN member states. flag is the ISO 3166-1 alpha-2 code,
+    // pop is the population about 2023, in whole people.
+    const COUNTRIES = [
+      { name: "Afghanistan", flag: "af", pop: 42239854 },
+      { name: "Albania", flag: "al", pop: 2832439 },
+      { name: "Algeria", flag: "dz", pop: 45606480 },
+      { name: "Andorra", flag: "ad", pop: 80088 },
+      { name: "Angola", flag: "ao", pop: 36684202 },
+      { name: "Antigua and Barbuda", flag: "ag", pop: 94298 },
+      { name: "Argentina", flag: "ar", pop: 45773884 },
+      { name: "Armenia", flag: "am", pop: 2777970 },
+      { name: "Australia", flag: "au", pop: 26439111 },
+      { name: "Austria", flag: "at", pop: 9042528 },
+      { name: "Azerbaijan", flag: "az", pop: 10145935 },
+      { name: "Bahamas", flag: "bs", pop: 412623 },
+      { name: "Bahrain", flag: "bh", pop: 1485509 },
+      { name: "Bangladesh", flag: "bd", pop: 172954319 },
+      { name: "Barbados", flag: "bb", pop: 281635 },
+      { name: "Belarus", flag: "by", pop: 9498238 },
+      { name: "Belgium", flag: "be", pop: 11686140 },
+      { name: "Belize", flag: "bz", pop: 410825 },
+      { name: "Benin", flag: "bj", pop: 13712828 },
+      { name: "Bhutan", flag: "bt", pop: 787424 },
+      { name: "Bolivia", flag: "bo", pop: 12388571 },
+      { name: "Bosnia and Herzegovina", flag: "ba", pop: 3210847 },
+      { name: "Botswana", flag: "bw", pop: 2675352 },
+      { name: "Brazil", flag: "br", pop: 216422446 },
+      { name: "Brunei", flag: "bn", pop: 452524 },
+      { name: "Bulgaria", flag: "bg", pop: 6687717 },
+      { name: "Burkina Faso", flag: "bf", pop: 23251485 },
+      { name: "Burundi", flag: "bi", pop: 13238559 },
+      { name: "Cabo Verde", flag: "cv", pop: 598682 },
+      { name: "Cambodia", flag: "kh", pop: 16944826 },
+      { name: "Cameroon", flag: "cm", pop: 28647293 },
+      { name: "Canada", flag: "ca", pop: 38781291 },
+      { name: "Central African Republic", flag: "cf", pop: 5742315 },
+      { name: "Chad", flag: "td", pop: 18278568 },
+      { name: "Chile", flag: "cl", pop: 19629590 },
+      { name: "China", flag: "cn", pop: 1425671352 },
+      { name: "Colombia", flag: "co", pop: 52085168 },
+      { name: "Comoros", flag: "km", pop: 852075 },
+      { name: "Congo (Republic of the)", flag: "cg", pop: 6106869 },
+      { name: "Congo (Democratic Republic of the)", flag: "cd", pop: 102262808 },
+      { name: "Costa Rica", flag: "cr", pop: 5212173 },
+      { name: "Croatia", flag: "hr", pop: 3853200 },
+      { name: "Cuba", flag: "cu", pop: 11194449 },
+      { name: "Cyprus", flag: "cy", pop: 1260138 },
+      { name: "Czechia", flag: "cz", pop: 10873689 },
+      { name: "Denmark", flag: "dk", pop: 5910913 },
+      { name: "Djibouti", flag: "dj", pop: 1136455 },
+      { name: "Dominica", flag: "dm", pop: 73040 },
+      { name: "Dominican Republic", flag: "do", pop: 11332972 },
+      { name: "Ecuador", flag: "ec", pop: 18190484 },
+      { name: "Egypt", flag: "eg", pop: 112716598 },
+      { name: "El Salvador", flag: "sv", pop: 6364943 },
+      { name: "Equatorial Guinea", flag: "gq", pop: 1714671 },
+      { name: "Eritrea", flag: "er", pop: 3748901 },
+      { name: "Estonia", flag: "ee", pop: 1366491 },
+      { name: "Eswatini", flag: "sz", pop: 1210822 },
+      { name: "Ethiopia", flag: "et", pop: 126527060 },
+      { name: "Fiji", flag: "fj", pop: 936375 },
+      { name: "Finland", flag: "fi", pop: 5545475 },
+      { name: "France", flag: "fr", pop: 64756584 },
+      { name: "Gabon", flag: "ga", pop: 2436566 },
+      { name: "Gambia", flag: "gm", pop: 2773168 },
+      { name: "Georgia", flag: "ge", pop: 3728282 },
+      { name: "Germany", flag: "de", pop: 83294633 },
+      { name: "Ghana", flag: "gh", pop: 34121985 },
+      { name: "Greece", flag: "gr", pop: 10341277 },
+      { name: "Grenada", flag: "gd", pop: 126183 },
+      { name: "Guatemala", flag: "gt", pop: 18092026 },
+      { name: "Guinea", flag: "gn", pop: 14190612 },
+      { name: "Guinea-Bissau", flag: "gw", pop: 2150842 },
+      { name: "Guyana", flag: "gy", pop: 813834 },
+      { name: "Haiti", flag: "ht", pop: 11724763 },
+      { name: "Honduras", flag: "hn", pop: 10593798 },
+      { name: "Hungary", flag: "hu", pop: 10156239 },
+      { name: "Iceland", flag: "is", pop: 375318 },
+      { name: "India", flag: "in", pop: 1428627663 },
+      { name: "Indonesia", flag: "id", pop: 277534122 },
+      { name: "Iran", flag: "ir", pop: 89172767 },
+      { name: "Iraq", flag: "iq", pop: 45504560 },
+      { name: "Ireland", flag: "ie", pop: 5056935 },
+      { name: "Israel", flag: "il", pop: 9174520 },
+      { name: "Italy", flag: "it", pop: 58870762 },
+      { name: "Ivory Coast", flag: "ci", pop: 28873034 },
+      { name: "Jamaica", flag: "jm", pop: 2825544 },
+      { name: "Japan", flag: "jp", pop: 123294513 },
+      { name: "Jordan", flag: "jo", pop: 11337052 },
+      { name: "Kazakhstan", flag: "kz", pop: 19606633 },
+      { name: "Kenya", flag: "ke", pop: 55100586 },
+      { name: "Kiribati", flag: "ki", pop: 133515 },
+      { name: "Kuwait", flag: "kw", pop: 4310108 },
+      { name: "Kyrgyzstan", flag: "kg", pop: 6735347 },
+      { name: "Laos", flag: "la", pop: 7633779 },
+      { name: "Latvia", flag: "lv", pop: 1830211 },
+      { name: "Lebanon", flag: "lb", pop: 5353930 },
+      { name: "Lesotho", flag: "ls", pop: 2330318 },
+      { name: "Liberia", flag: "lr", pop: 5418377 },
+      { name: "Libya", flag: "ly", pop: 6888388 },
+      { name: "Liechtenstein", flag: "li", pop: 39584 },
+      { name: "Lithuania", flag: "lt", pop: 2718352 },
+      { name: "Luxembourg", flag: "lu", pop: 654768 },
+      { name: "Madagascar", flag: "mg", pop: 30325732 },
+      { name: "Malawi", flag: "mw", pop: 20931751 },
+      { name: "Malaysia", flag: "my", pop: 34308525 },
+      { name: "Maldives", flag: "mv", pop: 521021 },
+      { name: "Mali", flag: "ml", pop: 23293698 },
+      { name: "Malta", flag: "mt", pop: 535064 },
+      { name: "Marshall Islands", flag: "mh", pop: 41996 },
+      { name: "Mauritania", flag: "mr", pop: 4862989 },
+      { name: "Mauritius", flag: "mu", pop: 1300557 },
+      { name: "Mexico", flag: "mx", pop: 128455567 },
+      { name: "Micronesia", flag: "fm", pop: 115224 },
+      { name: "Moldova", flag: "md", pop: 3435931 },
+      { name: "Monaco", flag: "mc", pop: 36297 },
+      { name: "Mongolia", flag: "mn", pop: 3447157 },
+      { name: "Montenegro", flag: "me", pop: 626485 },
+      { name: "Morocco", flag: "ma", pop: 37840044 },
+      { name: "Mozambique", flag: "mz", pop: 33897354 },
+      { name: "Myanmar", flag: "mm", pop: 54577997 },
+      { name: "Namibia", flag: "na", pop: 2604172 },
+      { name: "Nauru", flag: "nr", pop: 12780 },
+      { name: "Nepal", flag: "np", pop: 30896590 },
+      { name: "Netherlands", flag: "nl", pop: 17618299 },
+      { name: "New Zealand", flag: "nz", pop: 5228100 },
+      { name: "Nicaragua", flag: "ni", pop: 7046310 },
+      { name: "Niger", flag: "ne", pop: 27220248 },
+      { name: "Nigeria", flag: "ng", pop: 223804632 },
+      { name: "North Korea", flag: "kp", pop: 26160821 },
+      { name: "North Macedonia", flag: "mk", pop: 2085679 },
+      { name: "Norway", flag: "no", pop: 5474360 },
+      { name: "Oman", flag: "om", pop: 4644384 },
+      { name: "Pakistan", flag: "pk", pop: 240485658 },
+      { name: "Palau", flag: "pw", pop: 18058 },
+      { name: "Panama", flag: "pa", pop: 4468087 },
+      { name: "Papua New Guinea", flag: "pg", pop: 10329931 },
+      { name: "Paraguay", flag: "py", pop: 6861524 },
+      { name: "Peru", flag: "pe", pop: 34352719 },
+      { name: "Philippines", flag: "ph", pop: 117337368 },
+      { name: "Poland", flag: "pl", pop: 41026067 },
+      { name: "Portugal", flag: "pt", pop: 10247605 },
+      { name: "Qatar", flag: "qa", pop: 2716391 },
+      { name: "Romania", flag: "ro", pop: 19892812 },
+      { name: "Russia", flag: "ru", pop: 144444359 },
+      { name: "Rwanda", flag: "rw", pop: 14094683 },
+      { name: "Saint Kitts and Nevis", flag: "kn", pop: 47755 },
+      { name: "Saint Lucia", flag: "lc", pop: 180251 },
+      { name: "Saint Vincent and the Grenadines", flag: "vc", pop: 103698 },
+      { name: "Samoa", flag: "ws", pop: 225681 },
+      { name: "San Marino", flag: "sm", pop: 33642 },
+      { name: "Sao Tome and Principe", flag: "st", pop: 231856 },
+      { name: "Saudi Arabia", flag: "sa", pop: 36947025 },
+      { name: "Senegal", flag: "sn", pop: 17763163 },
+      { name: "Serbia", flag: "rs", pop: 7149077 },
+      { name: "Seychelles", flag: "sc", pop: 107660 },
+      { name: "Sierra Leone", flag: "sl", pop: 8791092 },
+      { name: "Singapore", flag: "sg", pop: 6014723 },
+      { name: "Slovakia", flag: "sk", pop: 5795199 },
+      { name: "Slovenia", flag: "si", pop: 2119676 },
+      { name: "Solomon Islands", flag: "sb", pop: 740424 },
+      { name: "Somalia", flag: "so", pop: 18143379 },
+      { name: "South Africa", flag: "za", pop: 60414495 },
+      { name: "South Korea", flag: "kr", pop: 51784059 },
+      { name: "South Sudan", flag: "ss", pop: 11088796 },
+      { name: "Spain", flag: "es", pop: 47519628 },
+      { name: "Sri Lanka", flag: "lk", pop: 21893579 },
+      { name: "Sudan", flag: "sd", pop: 48109006 },
+      { name: "Suriname", flag: "sr", pop: 623237 },
+      { name: "Sweden", flag: "se", pop: 10612086 },
+      { name: "Switzerland", flag: "ch", pop: 8796669 },
+      { name: "Syria", flag: "sy", pop: 23227014 },
+      { name: "Tajikistan", flag: "tj", pop: 10143543 },
+      { name: "Tanzania", flag: "tz", pop: 67438106 },
+      { name: "Thailand", flag: "th", pop: 71801279 },
+      { name: "Timor-Leste", flag: "tl", pop: 1360596 },
+      { name: "Togo", flag: "tg", pop: 9053798 },
+      { name: "Tonga", flag: "to", pop: 107773 },
+      { name: "Trinidad and Tobago", flag: "tt", pop: 1534937 },
+      { name: "Tunisia", flag: "tn", pop: 12458223 },
+      { name: "Turkey", flag: "tr", pop: 85816199 },
+      { name: "Turkmenistan", flag: "tm", pop: 6516100 },
+      { name: "Tuvalu", flag: "tv", pop: 11396 },
+      { name: "Uganda", flag: "ug", pop: 48582334 },
+      { name: "Ukraine", flag: "ua", pop: 36744634 },
+      { name: "United Arab Emirates", flag: "ae", pop: 9516871 },
+      { name: "United Kingdom", flag: "gb", pop: 67736802 },
+      { name: "United States", flag: "us", pop: 339996564 },
+      { name: "Uruguay", flag: "uy", pop: 3423108 },
+      { name: "Uzbekistan", flag: "uz", pop: 35163944 },
+      { name: "Vanuatu", flag: "vu", pop: 334506 },
+      { name: "Vatican City", flag: "va", pop: 518 },
+      { name: "Venezuela", flag: "ve", pop: 28838499 },
+      { name: "Vietnam", flag: "vn", pop: 98858950 },
+      { name: "Yemen", flag: "ye", pop: 34449825 },
+      { name: "Zambia", flag: "zm", pop: 20569737 },
+      { name: "Zimbabwe", flag: "zw", pop: 16665409 }
+    ];
+
+    const FLAG_URL = code => "https://flagcdn.com/" + code + ".svg";
+
+    const MAX_PICKS = 2;
+
+    let score = 0;
+    let best = Number(localStorage.getItem("popBest") || 0);
+    let left = null;
+    let right = null;
+    let leftRevealed = true;
+    let rightRevealed = false;
+    let picks = {};
+    let locked = false;
+
+    const arena = document.getElementById("arena");
+    const resultBox = document.getElementById("result");
+    const scoreBox = document.getElementById("score");
+    const bestBox = document.getElementById("best");
+
+    function formatPop(n) {
+      return n.toLocaleString("en-US");
+    }
+
+    function isDone(c) {
+      return (picks[c.name] || 0) >= MAX_PICKS;
+    }
+
+    function pickCountry(avoid) {
+      let pool = COUNTRIES.filter(c =>
+!isDone(c) && (!avoid || c.name!== avoid.name)
+      );
+      if (pool.length === 0) {
+        pool = COUNTRIES.filter(c =>!avoid || c.name!== avoid.name);
+      }
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function cardHTML(c, reveal) {
+      return `
+        <span class="country">${c.name}</span>
+        <span class="flagbox">
+          <img src="${FLAG_URL(c.flag)}" alt="Flag of ${c.name}">
+        </span>
+        <span class="pop ${reveal? "": "hidden"}">
+          ${reveal? formatPop(c.pop): "?"}
+        </span>
+      `;
+    }
+
+    function draw() {
+      arena.innerHTML = "";
+
+      const leftCard = document.createElement("button");
+      leftCard.className = "card";
+      leftCard.innerHTML = cardHTML(left, leftRevealed);
+      leftCard.addEventListener("click", () => choose("left"));
+      arena.appendChild(leftCard);
+
+      const rightCard = document.createElement("button");
+      rightCard.className = "card";
+      rightCard.innerHTML = cardHTML(right, rightRevealed);
+      rightCard.addEventListener("click", () => choose("right"));
+      arena.appendChild(rightCard);
+
+      updateScore();
+    }
+
+    function choose(side) {
+      if (locked) return;
+      locked = true;
+
+      const cards = [...arena.children];
+      const chosen = (side === "left")? left: right;
+      const other = (side === "left")? right: left;
+
+      leftRevealed = true;
+      rightRevealed = true;
+      cards[0].innerHTML = cardHTML(left, true);
+      cards[1].innerHTML = cardHTML(right, true);
+      cards.forEach(c => (c.disabled = true));
+
+      const correct = chosen.pop > other.pop;
+
+      picks[chosen.name] = (picks[chosen.name] || 0) + 1;
+
+      if (correct) {
+        score++;
+        if (score > best) {
+          best = score;
+          localStorage.setItem("popBest", best);
+        }
+        cards[side === "left"? 0: 1].classList.add("correct");
+        resultBox.textContent = isDone(chosen)
+? chosen.name + " is used up and gets replaced."
+: "Correct. " + chosen.name + " stays where it is.";
+      } else {
+        score = 0;
+        cards[side === "left"? 0: 1].classList.add("incorrect");
+        resultBox.textContent =
+          "Wrong. " + other.name + " has more people. Final score: " + score;
+      }
+
+      updateScore();
+      setTimeout(() => correct? nextRound(side): gameOver(), 1200);
+    }
+
+    function nextRound(side) {
+      if (side === "right") {
+        if (isDone(right)) {
+          right = pickCountry(left);
+          rightRevealed = false;
+        } else {
+          left = pickCountry(right);
+          leftRevealed = false;
+        }
+      } else {
+        if (isDone(left)) {
+          left = pickCountry(right);
+          leftRevealed = false;
+        } else {
+          right = pickCountry(left);
+          rightRevealed = false;
+        }
+      }
+
+      locked = false;
+      resultBox.textContent = "";
+      draw();
+    }
+
+    function gameOver() {
+      locked = true;
+
+      const panel = document.createElement("div");
+      panel.className = "card";
+      panel.style.cursor = "default";
+      panel.innerHTML = `
+        <span class="country">Run over</span>
+        <span class="flagbox" style="display:flex;align-items:center;justify-content:center;font-size:4rem;">🏁</span>
+        <span class="pop">Score: ${score} · Best: ${best}</span>
+      `;
+
+      arena.innerHTML = "";
+      arena.appendChild(panel);
+
+      resultBox.innerHTML =
+        '<button class="restart" id="restart">Play again</button>';
+      document.getElementById("restart").addEventListener("click", reset);
+    }
+
+    function reset() {
+      score = 0;
+      picks = {};
+      locked = false;
+      resultBox.textContent = "";
+
+      leftRevealed = true;
+      rightRevealed = false;
+
+      left = pickCountry(null);
+      right = pickCountry(left);
+      draw();
+    }
+
+    function updateScore() {
+      scoreBox.textContent = "Score: " + score;
+      bestBox.textContent = "Best: " + best;
+    }
+
+    reset();
+  </script>
+</body>
+</html>

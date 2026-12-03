@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Higher or Lower</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --panel: #fffaf1;
+      --text: #2e2118;
+      --muted: #7a6a5c;
+      --border: #d9cbb8;
+      --accent: #8a5a3b;
+      --frame-2: #3a2519;
+      --green: #5c7a4a;
+      --red: #a04a3a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.2rem 1rem 3rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .topbar { width: 100%; max-width: 460px; }
+    .back {
+      display: inline-block;
+      padding: 0.45rem 0.9rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: border-color 0.18s ease;
+    }
+    .back:hover { border-color: var(--accent); }
+
+    header { text-align: center; margin: 1.4rem 0 1.2rem; }
+    h1 { font-size: 1.9rem; color: var(--frame-2); }
+    .subtitle { color: var(--muted); margin-top: 0.4rem; font-size: 0.9rem; }
+
+    .board {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem 1.2rem;
+    }
+
+    .scoreline {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1.2rem;
+    }
+    .scoreline b { color: var(--text); font-size: 1rem; }
+
+    .input-row {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 1.3rem;
+      padding: 0.6rem 0.9rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+
+    button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--frame-2); border-color: var(--frame-2); }
+
+    .hint {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      min-height: 2rem;
+      margin-bottom: 1rem;
+    }
+    .hint.higher { color: var(--green); }
+    .hint.lower { color: var(--red); }
+    .hint.win { color: var(--green); }
+    .hint.lose { color: var(--red); }
+    .hint.small { font-size: 1rem; font-weight: 400; color: var(--muted); }
+
+    .history {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      justify-content: center;
+    }
+    .chip {
+      font-size: 0.85rem;
+      padding: 0.3rem 0.7rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+    }
+    .chip b { color: var(--text); }
+
+    #againBtn {
+      display: block;
+      width: 100%;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back" href="pindex.html">Back to Puzzles</a>
+  </div>
+
+  <header>
+    <h1>Higher or Lower</h1>
+    <p class="subtitle">One hidden number from 0 to 100. Guess, and it tells you higher or lower.</p>
+  </header>
+
+  <div class="board">
+    <div class="scoreline">
+      <span>Guesses left: <b id="left">7</b></span>
+      <span>Wins: <b id="wins">0</b></span>
+    </div>
+
+    <div class="input-row">
+      <input id="guessInput" type="text" inputmode="numeric" maxlength="3" aria-label="Your guess" autocomplete="off">
+      <button class="primary" id="guessBtn">Guess</button>
+    </div>
+
+    <p class="hint small" id="hint">Type a number and press Guess.</p>
+
+    <div class="history" id="history"></div>
+  </div>
+
+  <script>
+    const MIN = 0;
+    const MAX = 100;
+    const MAX_GUESSES = 7;
+
+    const input = document.getElementById("guessInput");
+    const guessBtn = document.getElementById("guessBtn");
+    const hint = document.getElementById("hint");
+    const leftBox = document.getElementById("left");
+    const winsBox = document.getElementById("wins");
+    const history = document.getElementById("history");
+    const arena = document.querySelector(".board");
+
+    let secret = 0;
+    let guessesLeft = MAX_GUESSES;
+    let wins = 0;
+    let over = false;
+
+    function randomNumber() {
+      return Math.floor(Math.random() * (MAX - MIN + 1)) + MIN;
+    }
+
+    function showHint(text, cls) {
+      hint.textContent = text;
+      hint.className = "hint" + (cls? " " + cls: "");
+    }
+
+    function addChip(guess, verdict) {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = "<b>" + guess + "</b> " + verdict;
+      history.prepend(chip);
+    }
+
+    function updateScore() {
+      leftBox.textContent = guessesLeft;
+      winsBox.textContent = wins;
+    }
+
+    function submitGuess() {
+      if (over) return;
+
+      const value = Number(input.value);
+      if (input.value.trim() === "" ||!Number.isInteger(value) || value < MIN || value > MAX) {
+        showHint("Enter a whole number from " + MIN + " to " + MAX + ".", "small");
+        return;
+      }
+
+      guessesLeft--;
+
+      if (value === secret) {
+        over = true;
+        wins++;
+        updateScore();
+        showHint("Correct, it was " + secret + ".", "win");
+        addChip(value, "correct");
+      } else if (guessesLeft === 0) {
+        over = true;
+        updateScore();
+        showHint("Out of guesses. It was " + secret + ".", "lose");
+        addChip(value, value < secret? "too low": "too high");
+      } else {
+        const higher = value < secret;
+        updateScore();
+        showHint(higher? "Higher": "Lower", higher? "higher": "lower");
+        addChip(value, higher? "higher": "lower");
+      }
+
+      input.value = "";
+
+      if (over) {
+        guessBtn.disabled = true;
+        const again = document.createElement("button");
+        again.className = "primary";
+        again.id = "againBtn";
+        again.textContent = "Play again";
+        again.addEventListener("click", newGame);
+        arena.appendChild(again);
+      } else {
+        input.focus();
+      }
+    }
+
+    function newGame() {
+      document.getElementById("againBtn")?.remove();
+      secret = randomNumber();
+      guessesLeft = MAX_GUESSES;
+      over = false;
+      guessBtn.disabled = false;
+      history.innerHTML = "";
+      input.value = "";
+      showHint("Type a number and press Guess.", "small");
+      updateScore();
+      input.focus();
+    }
+
+    guessBtn.addEventListener("click", submitGuess);
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") submitGuess();
+    });
+
+    newGame();
+  </script>
+</body>
+</html>

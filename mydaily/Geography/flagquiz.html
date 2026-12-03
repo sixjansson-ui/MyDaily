@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flag Quiz</title>
+  <style>
+:root {
+      --bg: #070b16;
+      --card: rgba(30, 41, 59, 0.72);
+      --card-hover: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --right: #22c55e;
+      --wrong: #ef4444;
+      /* Continent colours, set by JS on each new flag */
+      --continent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #14203a 0%, #070b16 55%, #04060d 100%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem 3rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+        /* Dotted grid, sitting above the gradient */
+.grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        radial-gradient(rgba(148, 163, 184, 0.13) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
+    }
+
+    /* Two glowing colour orbs that drift slowly behind everything */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.38;
+      z-index: -2;
+      pointer-events: none;
+    }
+    body::before {
+      width: 460px;
+      height: 460px;
+      background: var(--accent);
+      top: -180px;
+      left: -160px;
+      animation: drift1 22s ease-in-out infinite alternate;
+    }
+    body::after {
+      width: 420px;
+      height: 420px;
+      background: #f472b6;
+      bottom: -200px;
+      right: -140px;
+      animation: drift2 26s ease-in-out infinite alternate;
+    }
+
+    header { text-align: center; margin-bottom: 1.5rem; animation: fadeUp 0.5s ease both; }
+    h1 {
+      font-size: clamp(1.9rem, 7vw, 2.9rem);
+      letter-spacing: -0.02em;
+      background: linear-gradient(100deg, #ffffff 15%, var(--accent) 60%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+.subtitle { color: var(--muted); margin-top: 0.5rem; font-size: 0.9rem; letter-spacing: 0.02em; }
+
+.panel { width: 100%; max-width: 520px; animation: fadeUp 0.5s ease 0.08s both; }
+.back {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-bottom: 1rem;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+.back:hover { color: var(--accent); transform: translateX(-3px); }
+
+.modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+.mode {
+      font: inherit;
+      font-weight: 600;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-hover);
+      border-radius: 12px;
+      padding: 0.6rem 0.4rem;
+      cursor: pointer;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+.mode:hover { border-color: var(--accent); transform: translateY(-2px); }
+.mode.active {
+      background: linear-gradient(140deg, var(--accent), var(--accent-2));
+      color: #070b16;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.3);
+    }
+.mode-desc { display: block; font-size: 0.7rem; font-weight: 400; opacity: 0.75; margin-top: 0.15rem; }
+
+    /* ---- The flag card: the centrepiece ---- */
+.flagbox {
+      background: var(--card);
+      border: 1px solid var(--card-hover);
+      border-radius: 20px;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.35rem;
+      min-height: 160px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      box-shadow:
+        0 0 0 2px var(--continent),
+        0 0 34px -2px var(--continent),
+        0 22px 48px rgba(0, 0, 0, 0.5);
+      animation: glowPulse 3.2s ease-in-out infinite;
+      transition: box-shadow 0.4s ease;
+    }
+    /* Thin top stripe in the continent colour */
+.flagbox::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--continent), transparent 90%);
+      opacity: 0.95;
+    }
+    /* Soft radial halo behind the flag */
+.flagbox::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--continent) 22%, transparent) 0%, transparent 65%);
+      pointer-events: none;
+    }
+.flagbox img {
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      position: relative;
+      z-index: 1;
+      animation: flagIn 0.5s ease both;
+    }
+
+.field { position: relative; display: flex; gap: 0.5rem; }
+    input[type="text"] {
+      flex: 1;
+      font: inherit;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-hover);
+      border-radius: 12px;
+      padding: 0.8rem 0.95rem;
+      min-width: 0;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="text"]::placeholder { color: var(--muted); }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--continent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--continent) 25%, transparent);
+    }
+    button.guess {
+      font: inherit;
+      font-weight: 700;
+      background: linear-gradient(140deg, var(--accent), var(--accent-2));
+      color: #070b16;
+      border: none;
+      border-radius: 12px;
+      padding: 0.8rem 1.15rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    button.guess:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.35);
+    }
+    button.guess:disabled { opacity: 0.45; cursor: default; }
+.status { color: var(--muted); font-size: 0.9rem; margin-top: 0.85rem; min-height: 1.2rem; transition: color 0.2s ease; }
+
+.suggestions {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 92px;
+      background: rgba(23, 33, 51, 0.97);
+      border: 1px solid var(--card-hover);
+      border-radius: 12px;
+      max-height: 320px;
+      overflow-y: auto;
+      z-index: 10;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+.suggestions:empty { display: none; }
+.suggestion {
+      padding: 0.6rem 0.9rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.1s ease, padding-left 0.1s ease;
+    }
+.suggestion:hover,
+.suggestion.active { background: var(--card-hover); padding-left: 1.15rem; }
+
+.rows { margin-top: 1.1rem; display: grid; gap: 0.45rem; }
+.row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 0.9fr 0.9fr;
+      gap: 0.4rem;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      border-radius: 12px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.8rem;
+      backdrop-filter: blur(8px);
+      animation: rowIn 0.25s ease both;
+    }
+.row.head {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 0 0.75rem;
+      animation: none;
+    }
+.cell { text-align: center; }
+.cell.left { text-align: left; font-weight: 600; }
+.cell.no { color: var(--wrong); font-weight: 700; }
+
+.tries {
+      display: flex;
+      gap: 0.45rem;
+      margin-top: 0.85rem;
+      justify-content: center;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+.dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--card-hover);
+      transition: background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+.dot.wrong { background: var(--wrong); box-shadow: 0 0 10px rgba(239, 68, 68, 0.7); }
+.dot.right {
+      background: var(--right);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.85);
+      transform: scale(1.25);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes flagIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 0 0 2px var(--continent), 0 0 26px -4px var(--continent), 0 22px 48px rgba(0,0,0,0.5); }
+      50%      { box-shadow: 0 0 0 2px var(--continent), 0 0 44px 2px var(--continent), 0 22px 48px rgba(0,0,0,0.5); }
+    }
+    @keyframes drift1 {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(90px, 70px) scale(1.15); }
+    }
+    @keyframes drift2 {
+      from { transform: translate(0, 0) scale(1.1); }
+      to   { transform: translate(-80px, -60px) scale(0.95); }
+    }
+    @keyframes mapDrift {
+      from { background-position: 0 0; }
+      to   { background-position: -320px -160px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none!important; transition: none!important; }
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="grid-overlay"></div>
+
+  <header>
+    <h1>Flag Quiz</h1>
+    <p class="subtitle" id="today"></p>
+  </header>
+
+  <div class="panel">
+    <a class="back" href="index.html">&larr; All games</a>
+
+    <div class="modes" id="modes">
+      <button class="mode" data-mode="easy">Easy<span class="mode-desc">3 tries</span></button>
+      <button class="mode" data-mode="medium">Medium<span class="mode-desc">3 tries</span></button>
+      <button class="mode" data-mode="hard">Hard<span class="mode-desc">3 tries</span></button>
+    </div>
+
+    <div class="flagbox">
+      <img id="flag" src="" alt="Flag to guess" />
+    </div>
+
+    <div class="field">
+      <input type="text" id="guess" placeholder="Type a country or territory" autocomplete="off" />
+      <button class="guess" id="submit">Guess</button>
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+
+    <p class="status" id="status"></p>
+    <div class="tries" id="tries"></div>
+    <div class="rows" id="rows"></div>
+  </div>
+
+  <script>
+    // ---------------------------------------------------------------
+    // Countries and territories: "Name|iso2|Continent|pop|area".
+    // pop is people, area is square kilometres.
+    // ---------------------------------------------------------------
+
+    const EASY = [
+      "United States|us|North America|339996564|9833520",
+      "United Kingdom|gb|Europe|67736802|242900",
+      "France|fr|Europe|64756584|551695",
+      "Germany|de|Europe|83294633|357022",
+      "Italy|it|Europe|58870762|301340",
+      "Spain|es|Europe|47519628|505370",
+      "Portugal|pt|Europe|10247605|92090",
+      "Netherlands|nl|Europe|17618299|41850",
+      "Belgium|be|Europe|11686140|30528",
+      "Switzerland|ch|Europe|8796669|41284",
+      "Austria|at|Europe|8958960|83871",
+      "Sweden|se|Europe|10612086|450295",
+      "Norway|no|Europe|5474360|323802",
+      "Denmark|dk|Europe|5910913|43094",
+      "Finland|fi|Europe|5545475|338424",
+      "Poland|pl|Europe|41026067|312679",
+      "Ireland|ie|Europe|5056935|70273",
+      "Greece|gr|Europe|10341277|131957",
+      "Russia|ru|Europe|144444359|17098242",
+      "Ukraine|ua|Europe|36744634|603550",
+      "Canada|ca|North America|38781291|9984670",
+      "Mexico|mx|North America|128455567|1964375",
+      "Brazil|br|South America|216422446|8515767",
+      "Argentina|ar|South America|45773884|2780400",
+      "China|cn|Asia|1425671352|9596961",
+      "Japan|jp|Asia|123294513|377975",
+      "India|in|Asia|1428627663|3287263",
+      "South Korea|kr|Asia|51784059|100210",
+      "Thailand|th|Asia|71801279|513120",
+      "Turkey|tr|Asia|85816199|783562",
+      "Egypt|eg|Africa|112716598|1002450",
+      "South Africa|za|Africa|60414495|1221037",
+      "Nigeria|ng|Africa|223804632|923768",
+      "Kenya|ke|Africa|55100586|580367",
+      "Morocco|ma|Africa|37840044|446550",
+      "Australia|au|Oceania|26439111|7692024",
+      "New Zealand|nz|Oceania|5228100|268021",
+      "Iceland|is|Europe|375318|103000",
+      "Croatia|hr|Europe|4008617|56594",
+      "Saudi Arabia|sa|Asia|36947025|2149690",
+      "United Arab Emirates|ae|Asia|9516871|83600",
+      "Vietnam|vn|Asia|98858950|331212",
+      "Indonesia|id|Asia|277534122|1904569",
+      "Israel|il|Asia|9174520|20770",
+      "Pakistan|pk|Asia|240485658|881912",
+      "Chile|cl|South America|19629590|756102",
+      "Colombia|co|South America|52085168|1141748",
+      "Peru|pe|South America|34352719|1285216",
+      "Cuba|cu|North America|11194449|109884",
+      "Romania|ro|Europe|19892812|238391"
+    ];
+
+    const MEDIUM = [
+      "Afghanistan|af|Asia|42239854|652230",
+      "Albania|al|Europe|2832439|28748",
+      "Algeria|dz|Africa|45606480|2381741",
+      "Andorra|ad|Europe|80088|468",
+      "Angola|ao|Africa|36684202|1246700",
+      "Antigua and Barbuda|ag|North America|94298|442",
+      "Armenia|am|Asia|2777970|29743",
+      "Azerbaijan|az|Asia|10412651|86600",
+      "Bahamas|bs|North America|412623|13943",
+      "Bahrain|bh|Asia|1485509|778",
+      "Bangladesh|bd|Asia|172954319|147570",
+      "Barbados|bb|North America|281995|430",
+      "Belarus|by|Europe|9498238|207600",
+      "Belize|bz|North America|410825|22966",
+      "Benin|bj|Africa|13712828|112622",
+      "Bhutan|bt|Asia|787424|38394",
+      "Bolivia|bo|South America|12388571|1098581",
+      "Bosnia and Herzegovina|ba|Europe|3210847|51197",
+      "Botswana|bw|Africa|2675352|581730",
+      "Brunei|bn|Asia|452524|5765",
+      "Bulgaria|bg|Europe|6687717|110879",
+      "Burkina Faso|bf|Africa|23251485|274200",
+      "Burundi|bi|Africa|13238559|27834",
+      "Cabo Verde|cv|Africa|598682|4033",
+      "Cambodia|kh|Asia|16944826|181035",
+      "Cameroon|cm|Africa|28647293|475442",
+      "Central African Republic|cf|Africa|5742315|622984",
+      "Chad|td|Africa|18278568|1284000",
+      "Comoros|km|Africa|852075|2235",
+      "Congo|cd|Africa|102262808|2344858",
+      "Costa Rica|cr|North America|5106622|51100",
+      "Cyprus|cy|Europe|1260138|9251",
+      "Czechia|cz|Europe|10495295|78867",
+      "Djibouti|dj|Africa|1136455|23200",
+      "Dominica|dm|North America|73040|751",
+      "Dominican Republic|do|North America|11332972|48671",
+      "Ecuador|ec|South America|18190484|283561",
+      "El Salvador|sv|North America|6364943|21041",
+      "Equatorial Guinea|gq|Africa|1714671|28051",
+      "Eritrea|er|Africa|3748901|117600",
+      "Estonia|ee|Europe|1322765|45227",
+      "Eswatini|sz|Africa|1210822|17364",
+      "Ethiopia|et|Africa|126527060|1104300",
+      "Fiji|fj|Oceania|936375|18272",
+      "Gabon|ga|Africa|2436566|267668",
+      "Gambia|gm|Africa|2773168|11295",
+      "Georgia|ge|Asia|3728282|69700",
+      "Ghana|gh|Africa|34121985|238533",
+      "Grenada|gd|North America|126183|344",
+      "Guatemala|gt|North America|18092026|108889",
+      "Guinea|gn|Africa|14190612|245857",
+      "Guinea-Bissau|gw|Africa|2150842|36125",
+      "Guyana|gy|South America|813834|214969",
+      "Haiti|ht|North America|11724763|27750",
+      "Honduras|hn|North America|10593798|112492",
+      "Hungary|hu|Europe|10156239|93028",
+      "Iran|ir|Asia|89172767|1648195",
+      "Iraq|iq|Asia|45504560|438317",
+      "Ivory Coast|ci|Africa|28873034|322463",
+      "Jamaica|jm|North America|2825544|10991",
+      "Jordan|jo|Asia|11337052|89342",
+      "Kazakhstan|kz|Asia|19606633|2724900",
+      "Kiribati|ki|Oceania|133515|811",
+      "Kuwait|kw|Asia|4310108|17818",
+      "Kyrgyzstan|kg|Asia|6735347|199951",
+      "Laos|la|Asia|7633779|236800",
+      "Latvia|lv|Europe|1830211|64589",
+      "Lebanon|lb|Asia|5353930|10400",
+      "Lesotho|ls|Africa|2330318|30355",
+      "Liberia|lr|Africa|5418377|111369",
+      "Libya|ly|Africa|6888388|1759540",
+      "Liechtenstein|li|Europe|39584|160",
+      "Lithuania|lt|Europe|2718352|65300",
+      "Luxembourg|lu|Europe|654768|2586",
+      "Madagascar|mg|Africa|30325732|587041",
+      "Malawi|mw|Africa|20931751|118484",
+      "Malaysia|my|Asia|34308525|330803",
+      "Maldives|mv|Asia|521021|298",
+      "Mali|ml|Africa|23293698|1240192",
+      "Malta|mt|Europe|535064|316",
+      "Marshall Islands|mh|Oceania|41996|181",
+      "Mauritania|mr|Africa|4862989|1030700",
+      "Mauritius|mu|Africa|1300557|2040",
+      "Micronesia|fm|Oceania|115224|702",
+      "Moldova|md|Europe|3435931|33846",
+      "Monaco|mc|Europe|36297|2",
+      "Mongolia|mn|Asia|3447157|1564116",
+      "Montenegro|me|Europe|626485|13812",
+      "Mozambique|mz|Africa|33897354|801590",
+      "Myanmar|mm|Asia|54577997|676578",
+      "Namibia|na|Africa|2604172|825615",
+      "Nauru|nr|Oceania|12780|21",
+      "Nepal|np|Asia|30896590|147181",
+      "Nicaragua|ni|North America|7046310|130373",
+      "Niger|ne|Africa|27202843|1267000",
+      "North Korea|kp|Asia|26160821|120538",
+      "North Macedonia|mk|Europe|2085679|25713",
+      "Oman|om|Asia|4644384|309500",
+      "Palau|pw|Oceania|18058|459",
+      "Panama|pa|North America|4468087|75420",
+      "Papua New Guinea|pg|Oceania|10329931|462840",
+      "Paraguay|py|South America|6861524|406752",
+      "Philippines|ph|Asia|117337368|300000",
+      "Qatar|qa|Asia|2716391|11586",
+      "Rwanda|rw|Africa|14094683|26338",
+      "Saint Kitts and Nevis|kn|North America|47755|261",
+      "Saint Lucia|lc|North America|180251|616",
+      "Saint Vincent and the Grenadines|vc|North America|103698|389",
+      "Samoa|ws|Oceania|225681|2842",
+      "San Marino|sm|Europe|33642|61",
+      "Sao Tome and Principe|st|Africa|231856|964",
+      "Senegal|sn|Africa|17763163|196722",
+      "Serbia|rs|Europe|7149077|88361",
+      "Seychelles|sc|Africa|107660|452",
+      "Sierra Leone|sl|Africa|8791092|71740",
+      "Singapore|sg|Asia|6014723|719",
+      "Slovakia|sk|Europe|5795199|49035",
+      "Slovenia|si|Europe|2119675|20273",
+      "Solomon Islands|sb|Oceania|740424|28896",
+      "Somalia|so|Africa|18143379|637657",
+      "South Sudan|ss|Africa|11088796|644329",
+      "Sri Lanka|lk|Asia|21893579|65610",
+      "Sudan|sd|Africa|48109006|1861484",
+      "Suriname|sr|South America|623237|163820",
+      "Syria|sy|Asia|23227014|185180",
+      "Tajikistan|tj|Asia|10143543|143100",
+      "Tanzania|tz|Africa|67438106|947303",
+      "Timor-Leste|tl|Asia|1360596|14874",
+      "Togo|tg|Africa|9053799|56785",
+      "Tonga|to|Oceania|107773|747",
+      "Trinidad and Tobago|tt|North America|1534937|5130",
+      "Tunisia|tn|Africa|12458223|163610",
+      "Turkmenistan|tm|Asia|6516100|488100",
+      "Tuvalu|tv|Oceania|11396|26",
+      "Uganda|ug|Africa|48582334|241550",
+      "Uruguay|uy|South America|3423108|176215",
+      "Uzbekistan|uz|Asia|35163944|447400",
+      "Vanuatu|vu|Oceania|334506|12189",
+      "Vatican City|va|Europe|518|0.49",
+      "Venezuela|ve|South America|28838499|912050",
+      "Yemen|ye|Asia|34449825|527968",
+      "Zambia|zm|Africa|20569737|752612",
+      "Zimbabwe|zw|Africa|16665409|390757"
+    ];
+
+    const HARD = [
+      "Isle of Man|im|Europe|84000|572",
+      "Guernsey|gg|Europe|64000|78",
+      "Jersey|je|Europe|103000|116",
+      "Gibraltar|gi|Europe|34000|7",
+      "Faroe Islands|fo|Europe|54000|1393",
+      "Aland Islands|ax|Europe|30000|1580",
+      "Svalbard and Jan Mayen|sj|Europe|2900|62045",
+      "Greenland|gl|North America|56000|2166086",
+      "Bermuda|bm|North America|64000|54",
+      "Cayman Islands|ky|North America|69000|264",
+      "Turks and Caicos Islands|tc|North America|46000|948",
+      "British Virgin Islands|vg|North America|31000|151",
+      "Anguilla|ai|North America|16000|91",
+      "Montserrat|ms|North America|4400|102",
+      "Puerto Rico|pr|North America|3260000|9104",
+      "Guadeloupe|gp|North America|395000|1628",
+      "Martinique|mq|North America|360000|1128",
+      "Saint Barthelemy|bl|North America|11000|21",
+      "Saint Martin|mf|North America|32000|53",
+      "Sint Maarten|sx|North America|43000|34",
+      "Aruba|aw|North America|106000|180",
+      "Curacao|cw|North America|150000|444",
+      "Bonaire|bq|North America|24000|288",
+      "US Virgin Islands|vi|North America|87000|347",
+      "American Samoa|as|Oceania|44000|199",
+      "Guam|gu|Oceania|172000|544",
+      "Northern Mariana Islands|mp|Oceania|47000|464",
+      "Cook Islands|ck|Oceania|17000|236",
+      "Niue|nu|Oceania|1600|260",
+      "Tokelau|tk|Oceania|1500|12",
+      "Pitcairn Islands|pn|Oceania|50|47",
+      "Norfolk Island|nf|Oceania|1700|36",
+      "Christmas Island|cx|Asia|1700|135",
+      "Cocos Islands|cc|Asia|600|14",
+      "New Caledonia|nc|Oceania|290000|18575",
+      "French Polynesia|pf|Oceania|280000|4167",
+      "Wallis and Futuna|wf|Oceania|11000|142",
+      "Saint Pierre and Miquelon|pm|North America|5800|242",
+      "Falkland Islands|fk|South America|3700|12173",
+      "South Georgia|gs|South America|30|3903",
+      "French Guiana|gf|South America|300000|83534",
+      "Reunion|re|Africa|870000|2511",
+      "Mayotte|yt|Africa|320000|374",
+      "Saint Helena|sh|Africa|5300|394",
+      "Western Sahara|eh|Africa|600000|266000",
+      "Hong Kong|hk|Asia|7500000|1104",
+      "Macau|mo|Asia|700000|33",
+      "Taiwan|tw|Asia|23900000|36193",
+      "Kosovo|xk|Europe|1800000|10887",
+      "Palestine|ps|Asia|5400000|6020",
+      "Antarctica|aq|Antarctica|1000|14000000",
+      "British Indian Ocean Territory|io|Asia|3000|60"
+    ];
+
+    // ---------------------------------------------------------------
+    // Game setup
+    // ---------------------------------------------------------------
+
+    const MODES = {
+      easy:   { list: EASY, maxTries: 3 },
+      medium: { list: MEDIUM, maxTries: 3 },
+      hard:   { list: HARD, maxTries: 3 }
+    };
+
+    // Every name from all three lists, so the dropdown always finds a
+    // country even when it is not part of the current difficulty.
+    const ALL_ENTRIES = [...EASY,...MEDIUM,...HARD].map(row => {
+      const [name, flag, continent, pop, area] = row.split("|");
+      return { name, flag, continent, pop: Number(pop), area: Number(area) };
+    });
+
+    // Continent colours, used for the glowing ring on the flag card.
+    const CONTINENT_COLORS = {
+      "Europe": "#38bdf8",        // sky blue
+      "Asia": "#f59e0b", // amber
+      "Africa": "#22c55e", // green
+      "North America": "#a78bfa", // violet
+      "South America": "#f472b6", // pink
+      "Oceania": "#14b8a6",       // teal
+      "Antarctica": "#e2e8f0"     // pale ice
+    };
+
+    let mode = "easy";
+    let pool = [];
+    let target = null;
+    let tries = 0;
+    let over = false;
+    let matches = [];
+    let activeIndex = -1;
+
+    const input = document.getElementById("guess");
+    const submit = document.getElementById("submit");
+    const statusBox = document.getElementById("status");
+    const suggestionsBox = document.getElementById("suggestions");
+    const flagImg = document.getElementById("flag");
+    const triesBox = document.getElementById("tries");
+    const modesBox = document.getElementById("modes");
+    const rowsBox = document.getElementById("rows");
+
+    function parse(list) {
+      return list.map(row => {
+        const [name, flag, continent, pop, area] = row.split("|");
+        return { name, flag, continent, pop: Number(pop), area: Number(area) };
+      });
+    }
+
+    function pickTarget() {
+      const d = new Date();
+      const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      const offset = { easy: 0, medium: 17, hard: 43 }[mode];
+      return pool[(seed + offset) % pool.length];
+    }
+
+    function findEntry(text) {
+      const t = text.trim().toLowerCase();
+      return ALL_ENTRIES.find(c => c.name.toLowerCase() === t);
+    }
+
+    function arrow(guessValue, targetValue) {
+      if (guessValue === targetValue) return "=";
+      return guessValue < targetValue ? "\u2191" : "\u2193";
+    }
+
+    // Paint the continent colour onto the page.
+    function applyContinentColor(continent) {
+      const color = CONTINENT_COLORS[continent] || "#94a3b8";
+      document.documentElement.style.setProperty("--continent", color);
+    }
+
+    function renderTries(won) {
+      const max = MODES[mode].maxTries;
+      let html = "";
+      for (let i = 0; i < max; i++) {
+        let cls = "dot";
+        if (i < tries) cls += i === tries - 1 && won ? " right" : " wrong";
+        html += `<span class="${cls}"></span>`;
+      }
+      triesBox.innerHTML = html + `<span style="margin-left:0.4rem">${max - tries} left</span>`;
+    }
+
+    function addHeader() {
+      const head = document.createElement("div");
+      head.className = "row head";
+      head.innerHTML = `
+        <div class="cell left">Guess</div>
+        <div class="cell">Continent</div>
+        <div class="cell">Pop</div>
+        <div class="cell">Area</div>
+      `;
+      rowsBox.appendChild(head);
+    }
+
+    function addRow(c) {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `
+        <div class="cell left">${c.name}</div>
+        <div class="cell ${c.continent === target.continent ? "" : "no"}">${c.continent}</div>
+        <div class="cell">${arrow(c.pop, target.pop)}</div>
+        <div class="cell">${arrow(c.area, target.area)}</div>
+      `;
+      rowsBox.appendChild(row);
+    }
+
+    function renderSuggestions(text) {
+      const t = text.trim().toLowerCase();
+      if (!t) {
+        suggestionsBox.innerHTML = "";
+        matches = [];
+        return;
+      }
+      // Search every country and territory, and show names only, no flags.
+      matches = ALL_ENTRIES.filter(c => c.name.toLowerCase().startsWith(t)).slice(0, 40);
+      suggestionsBox.innerHTML = matches.map((c, i) =>
+        `<div class="suggestion${i === activeIndex ? " active" : ""}" data-name="${c.name}">${c.name}</div>`
+      ).join("");
+    }
+
+    function chooseSuggestion(name) {
+      input.value = name;
+      suggestionsBox.innerHTML = "";
+      matches = [];
+      activeIndex = -1;
+      input.focus();
+    }
+
+    suggestionsBox.addEventListener("mousedown", e => {
+      const item = e.target.closest(".suggestion");
+      if (item) chooseSuggestion(item.dataset.name);
+    });
+
+    function endGame(won) {
+      over = true;
+      submit.disabled = true;
+      input.disabled = true;
+      renderTries(won);
+      statusBox.textContent = won
+        ? "Correct. It was " + target.name + "."
+        : "Out of tries. It was " + target.name + ".";
+      if (won) applyContinentColor(target.continent);
+    }
+
+    function makeGuess() {
+      if (over) return;
+      const typed = input.value.trim();
+      if (!typed) return;
+
+      const c = findEntry(typed);
+      if (!c) {
+        statusBox.textContent = "That one is not in the list.";
+        return;
+      }
+
+      tries++;
+      input.value = "";
+      suggestionsBox.innerHTML = "";
+      matches = [];
+      activeIndex = -1;
+      addRow(c);
+      renderTries(false);
+
+      if (c.name === target.name) {
+        endGame(true);
+      } else if (tries >= MODES[mode].maxTries) {
+        endGame(false);
+      } else {
+        statusBox.textContent = "Not it. " + (MODES[mode].maxTries - tries) + " tries left.";
+      }
+    }
+
+    input.addEventListener("input", () => {
+      activeIndex = -1;
+      renderSuggestions(input.value);
+    });
+
+    input.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" && matches.length > 0) {
+        activeIndex = (activeIndex + 1) % matches.length;
+        renderSuggestions(input.value);
+      } else if (e.key === "ArrowUp" && matches.length > 0) {
+        activeIndex = (activeIndex - 1 + matches.length) % matches.length;
+        renderSuggestions(input.value);
+      } else if (e.key === "Enter") {
+        if (activeIndex >= 0 && matches[activeIndex]) {
+          chooseSuggestion(matches[activeIndex].name);
+        } else {
+          makeGuess();
+        }
+      }
+    });
+
+    function start() {
+      pool = parse(MODES[mode].list);
+      target = pickTarget();
+      tries = 0;
+      over = false;
+      input.disabled = false;
+      submit.disabled = false;
+      input.value = "";
+      suggestionsBox.innerHTML = "";
+      matches = [];
+      activeIndex = -1;
+      statusBox.textContent = "Guess today's flag. " + MODES[mode].maxTries + " tries.";
+      flagImg.src = "https://flagcdn.com/w640/" + target.flag + ".png";
+      applyContinentColor(target.continent);
+      rowsBox.innerHTML = "";
+      addHeader();
+      renderTries(false);
+
+      [...modesBox.children].forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+
+      const opts = { weekday: "long", day: "numeric", month: "long" };
+      document.getElementById("today").textContent =
+        new Date().toLocaleDateString("en-GB", opts);
+    }
+
+    modesBox.addEventListener("click", e => {
+      const btn = e.target.closest(".mode");
+      if (!btn || btn.dataset.mode === mode) return;
+      mode = btn.dataset.mode;
+      start();
+    });
+
+    submit.addEventListener("click", makeGuess);
+
+    start();
+  </script>
+</body>
+</html>

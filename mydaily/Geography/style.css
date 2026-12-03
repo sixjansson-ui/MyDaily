@@ -1,0 +1,173 @@
+/* ===== Base ===== */
+:root {
+  --bg: #0b1220;
+  --card: #1e293b;
+  --card-hover: #334155;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #818cf8;
+  --right: #22c55e;
+  --wrong: #ef4444;
+  --card-w: 260px;
+  --card-h: 380px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1rem;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ===== Shared background layers ===== */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  background:
+    radial-gradient(1200px 800px at 15% 0%, rgba(56,189,248,0.20), transparent 55%),
+    radial-gradient(1000px 700px at 85% 100%, rgba(34,197,94,0.14), transparent 55%),
+    radial-gradient(900px 900px at 50% 50%, rgba(30,64,175,0.22), transparent 70%),
+    linear-gradient(160deg, #0b1220 0%, #0a1020 45%, #060a14 100%);
+  pointer-events: none;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  background-image:
+    radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 82%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 82%);
+  pointer-events: none;
+}
+
+/* ===== Headings and back link ===== */
+h1 {
+  font-size: clamp(1.3rem, 5vw, 1.9rem);
+  text-align: center;
+  margin-bottom: 0.5rem;
+  position: relative;
+  z-index: 1;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 18px rgba(56, 189, 248, 0.35);
+}
+
+.subtitle {
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+  text-align: center;
+  font-size: 0.95rem;
+  position: relative;
+  z-index: 1;
+}
+
+.back {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.back:hover { color: var(--accent); transform: translateX(-3px); }
+
+/* ===== Cards, results, buttons ===== */
+.card {
+  font: inherit;
+  background: var(--card);
+  color: var(--text);
+  border: 2px solid transparent;
+  border-radius: 18px;
+  padding: 1.5rem 1.25rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: var(--card-w);
+  height: var(--card-h);
+  flex: 0 0 auto;
+  transform: scale(1);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  transition: background 0.15s, border-color 0.15s, border-width 0.15s, transform 0.15s;
+}
+
+.card:hover:not(:disabled) {
+  background: var(--card-hover);
+  border-color: #ffffff;
+  border-width: 4px;
+  transform: scale(1.05);
+  box-shadow: 0 0 22px rgba(255,255,255,0.35), 0 22px 50px rgba(0,0,0,0.5);
+}
+
+.card:disabled { cursor: default; }
+.card.correct { border-color: var(--right); background: rgba(34,197,94,0.15); }
+.card.incorrect { border-color: var(--wrong); background: rgba(239,68,68,0.15); }
+
+.result {
+  margin-top: 1.75rem;
+  text-align: center;
+  font-size: 1.05rem;
+  min-height: 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.restart {
+  font: inherit;
+  background: var(--accent);
+  color: #0f172a;
+  border: none;
+  border-radius: 10px;
+  padding: 0.7rem 1.4rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* ===== Text panel (privacy and similar pages) ===== */
+.panel {
+  width: 100%;
+  max-width: 620px;
+  position: relative;
+  z-index: 1;
+}
+
+.panel h2 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.5rem;
+  color: var(--text);
+}
+
+.panel p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 0.75rem;
+}
+
+.panel a { color: var(--accent); }
+
+/* ===== Responsive ===== */
+@media (max-width: 640px) {
+:root { --card-w: 44vw; --card-h: 66vw; }
+.card { padding: 1rem 0.7rem; border-radius: 14px; }
+  body::after { background-size: 20px 20px; }
+}

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Geography Games</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --bg: #060912;
+      --card: #1e293b;
+      --card-2: #243349;
+      --card-hover: #334155;
+      --text: #f1f5f9;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --right: #22c55e;
+      --wrong: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1rem 2rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ---------- MENU ---------- */
+    .menu-btn {
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      z-index: 30;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--fg);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .menu-btn:hover { border-color: var(--accent); }
+
+    .menu-panel {
+      position: fixed;
+      top: 4.2rem;
+      left: 1rem;
+      z-index: 30;
+      min-width: 210px;
+      display: grid;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.4rem;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+    .menu-panel[hidden] { display: none; }
+    .menu-panel a {
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 0.9rem;
+      padding: 0.6rem 0.7rem;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .menu-panel a:hover { background: var(--accent); color: #fff; }
+    .menu-panel a:first-child {
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px 8px 0 0;
+      margin-bottom: 0.3rem;
+    }
+
+    /* ---------- BACKGROUND LAYERS ---------- */
+    .bg-ocean {
+      position: fixed;
+      inset: 0;
+      z-index: -5;
+      background:
+        radial-gradient(ellipse at 20% 0%, #16233d 0%, transparent 55%),
+        radial-gradient(ellipse at 90% 100%, #1b1a3a 0%, transparent 55%),
+        linear-gradient(180deg, #0a1122 0%, #060912 55%, #04060e 100%);
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: -20%;
+      z-index: -4;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 64px 64px;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 15%, transparent 75%);
+      mask-image: radial-gradient(ellipse at 50% 40%, #000 15%, transparent 75%);
+      animation: gridPan 60s linear infinite;
+    }
+
+    .bg-aurora {
+      position: fixed;
+      inset: -30%;
+      z-index: -3;
+      pointer-events: none;
+      background:
+        conic-gradient(from 210deg at 60% 30%,
+          transparent 0deg,
+          rgba(56, 189, 248, 0.16) 40deg,
+          rgba(129, 140, 248, 0.14) 90deg,
+          transparent 160deg,
+          transparent 360deg);
+      filter: blur(70px);
+      opacity: 0.55;
+      animation: auroraDrift 34s ease-in-out infinite alternate;
+    }
+
+    .bg-dots {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-dots span {
+      position: absolute;
+      border-radius: 50%;
+      background: #e2e8f0;
+      opacity: 0.35;
+      animation: driftUp linear infinite;
+    }
+    .bg-dots span:nth-child(1)  { width: 3px; height: 3px; left:  8%;  bottom: -6%;  animation-duration: 32s; animation-delay: 0s; }
+    .bg-dots span:nth-child(2)  { width: 2px; height: 2px; left: 22%;  bottom: -6%;  animation-duration: 44s; animation-delay: 6s; }
+    .bg-dots span:nth-child(3)  { width: 4px; height: 4px; left: 36%;  bottom: -6%;  animation-duration: 38s; animation-delay: 2s; }
+    .bg-dots span:nth-child(4)  { width: 2px; height: 2px; left: 48%;  bottom: -6%;  animation-duration: 50s; animation-delay: 10s; }
+    .bg-dots span:nth-child(5)  { width: 3px; height: 3px; left: 62%;  bottom: -6%;  animation-duration: 40s; animation-delay: 4s; }
+    .bg-dots span:nth-child(6)  { width: 2px; height: 2px; left: 74%;  bottom: -6%;  animation-duration: 46s; animation-delay: 12s; }
+    .bg-dots span:nth-child(7)  { width: 4px; height: 4px; left: 86%;  bottom: -6%;  animation-duration: 36s; animation-delay: 8s; }
+    .bg-dots span:nth-child(8)  { width: 2px; height: 2px; left: 16%;  bottom: -6%;  animation-duration: 52s; animation-delay: 14s; }
+    .bg-dots span:nth-child(9)  { width: 3px; height: 3px; left: 54%;  bottom: -6%;  animation-duration: 42s; animation-delay: 18s; }
+    .bg-dots span:nth-child(10) { width: 2px; height: 2px; left: 92%;  bottom: -6%;  animation-duration: 48s; animation-delay: 20s; }
+
+    .bg-orb-1,
+    .bg-orb-2 {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(100px);
+      z-index: -2;
+      pointer-events: none;
+    }
+    .bg-orb-1 {
+      width: 420px;
+      height: 420px;
+      background: var(--accent);
+      opacity: 0.22;
+      top: -160px;
+      left: -140px;
+      animation: orbFloat 22s ease-in-out infinite alternate;
+    }
+    .bg-orb-2 {
+      width: 480px;
+      height: 480px;
+      background: var(--accent-2);
+      opacity: 0.2;
+      bottom: -200px;
+      right: -160px;
+      animation: orbFloat 26s ease-in-out infinite alternate-reverse;
+    }
+
+    /* ---------- CONTENT ---------- */
+    header { text-align: center; margin-bottom: 2.25rem; animation: fadeUp 0.5s ease both; }
+    h1 {
+      font-size: clamp(1.9rem, 7vw, 2.8rem);
+      letter-spacing: -0.02em;
+      background: linear-gradient(100deg, var(--text) 20%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .subtitle { color: var(--muted); margin-top: 0.5rem; font-size: 0.95rem; }
+
+    .games {
+      width: 100%;
+      max-width: 540px;
+      display: grid;
+      gap: 0.85rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    a.game {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1rem;
+      align-items: center;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(160deg, rgba(36, 51, 73, 0.85), rgba(30, 41, 59, 0.85));
+      border: 1px solid var(--card-hover);
+      border-radius: 16px;
+      padding: 1.1rem 1.2rem;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      animation: fadeUp 0.5s ease both;
+    }
+    a.game:nth-child(1) { animation-delay: 0.05s; }
+    a.game:nth-child(2) { animation-delay: 0.12s; }
+    a.game:nth-child(3) { animation-delay: 0.19s; }
+
+    a.game::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      opacity: 0.85;
+    }
+    a.game:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.22);
+    }
+
+    .icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.7rem;
+      line-height: 1;
+      background: linear-gradient(140deg, rgba(56, 189, 248, 0.25), rgba(129, 140, 248, 0.25));
+      border: 1px solid var(--card-hover);
+      flex: none;
+      overflow: hidden;
+      transition: transform 0.18s ease;
+    }
+    a.game:hover .icon { transform: scale(1.08) rotate(-3deg); }
+
+    .icon img {
+      width: 36px;
+      height: auto;
+      border-radius: 3px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    }
+
+    .game-name { font-weight: 700; font-size: 1.1rem; }
+    .game-desc { color: var(--muted); font-size: 0.85rem; margin-top: 0.35rem; line-height: 1.4; }
+
+    .badge {
+      display: inline-block;
+      margin-left: 0.5rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #0b1120;
+      background: var(--right);
+      border-radius: 999px;
+      padding: 0.16rem 0.55rem;
+      vertical-align: middle;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 2.5rem;
+      text-align: center;
+      animation: fadeUp 0.5s ease 0.25s both;
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes gridPan {
+      from { background-position: 0 0; }
+      to   { background-position: -64px -64px; }
+    }
+    @keyframes auroraDrift {
+      0%   { transform: translate(-6%, 4%) rotate(-4deg) scale(1.05); }
+      50%  { transform: translate(6%, -4%) rotate(4deg) scale(1.15); }
+      100% { transform: translate(-4%, 6%) rotate(-6deg) scale(1.1); }
+    }
+    @keyframes driftUp {
+      from { transform: translateY(0) scale(1); }
+      50%  { transform: translateY(-50vh) scale(1.4); }
+      to   { transform: translateY(-110vh) scale(1); }
+    }
+    @keyframes orbFloat {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(80px, 60px) scale(1.15); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <nav class="menu-panel" id="menuPanel" hidden>
+    <a href="../MyDaily.html">Back to MyDaily</a>
+    <a href="privacy.html">Privacy</a>
+  </nav>
+
+  <div class="bg-ocean"></div>
+  <div class="bg-grid"></div>
+  <div class="bg-aurora"></div>
+  <div class="bg-dots" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div class="bg-orb-1"></div>
+  <div class="bg-orb-2"></div>
+
+  <header>
+    <h1>MyDailyGeography</h1>
+    <p class="subtitle">Three ways to test how well you know the world.</p>
+  </header>
+
+  <div class="games">
+    <a class="game" href="daily.html">
+      <div class="icon">&#127757;</div>
+      <div>
+        <div class="game-name">Daily Country<span class="badge">Daily</span></div>
+        <div class="game-desc">Find the hidden country. Compare population and area with up and down arrows.</div>
+      </div>
+    </a>
+
+    <a class="game" href="flagquiz.html">
+      <div class="icon">
+        <img src="https://flagcdn.com/w80/un.png" alt="United Nations flag" />
+      </div>
+      <div>
+        <div class="game-name">Flag Quiz<span class="badge">Daily</span></div>
+        <div class="game-desc">One flag a day. Name the country. Come back tomorrow for a new one.</div>
+      </div>
+    </a>
+
+    <a class="game" href="population.html">
+      <div class="icon">&#128202;</div>
+      <div>
+        <div class="game-name">Higher or Lower</div>
+        <div class="game-desc">Two countries side by side: which one has the larger population? Keeps a high score.</div>
+      </div>
+    </a>
+  </div>
+
+  <footer>More games will be added here.</footer>
+
+  <script>
+    const btn = document.getElementById("menuBtn");
+    const panel = document.getElementById("menuPanel");
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = !panel.hidden;
+      panel.hidden = open;
+      btn.setAttribute("aria-expanded", String(!open));
+    });
+
+    document.addEventListener("click", () => {
+      panel.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    });
+  </script>
+</body>
+</html>

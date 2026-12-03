@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Codebreaker</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --panel: #fffaf1;
+      --text: #2e2118;
+      --muted: #7a6a5c;
+      --border: #d9cbb8;
+      --accent: #8a5a3b;
+      --frame-2: #3a2519;
+      --green: #5c7a4a;
+      --red: #a04a3a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.2rem 1rem 3rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .topbar { width: 100%; max-width: 460px; }
+    .back {
+      display: inline-block;
+      padding: 0.45rem 0.9rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: border-color 0.18s ease;
+    }
+    .back:hover { border-color: var(--accent); }
+
+    header { text-align: center; margin: 1.4rem 0 1.2rem; }
+    h1 { font-size: 1.9rem; color: var(--frame-2); }
+    .subtitle { color: var(--muted); margin-top: 0.4rem; font-size: 0.9rem; }
+
+    .board {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.2rem;
+    }
+
+    .guess-row {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .digit {
+      width: 52px;
+      height: 62px;
+      font-family: inherit;
+      font-size: 1.6rem;
+      text-align: center;
+      color: var(--text);
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+    }
+    .digit:focus { border-color: var(--accent); }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 0.55rem 1.2rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--frame-2); border-color: var(--frame-2); }
+
+    .message {
+      text-align: center;
+      min-height: 1.4rem;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .message.win { color: var(--green); font-weight: 700; }
+    .message.lose { color: var(--red); font-weight: 700; }
+
+    .history { display: flex; flex-direction: column; gap: 0.5rem; }
+    .history:empty { display: none; }
+
+    .entry {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.55rem 0.8rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .attempt {
+      font-size: 1.25rem;
+      letter-spacing: 0.25rem;
+      font-weight: 700;
+    }
+    .feedback {
+      margin-left: auto;
+      display: flex;
+      gap: 0.7rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .feedback span { white-space: nowrap; }
+    .feedback b { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back" href="pindex.html">Back to Puzzles</a>
+  </div>
+
+  <header>
+    <h1>Codebreaker</h1>
+    <p class="subtitle">Guess the four-digit code. Digits can repeat.</p>
+  </header>
+
+  <div class="board">
+    <div class="guess-row">
+      <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 1">
+      <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2">
+      <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3">
+      <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4">
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="guessBtn">Guess</button>
+      <button id="newBtn">New code</button>
+    </div>
+
+    <p class="message" id="message"></p>
+
+    <div class="history" id="history"></div>
+  </div>
+
+  <script>
+    const CODE_LENGTH = 4;
+    const MAX_TRIES = 8;
+
+    const digitInputs = [...document.querySelectorAll(".digit")];
+    const guessBtn = document.getElementById("guessBtn");
+    const newBtn = document.getElementById("newBtn");
+    const message = document.getElementById("message");
+    const history = document.getElementById("history");
+
+    let secret = [];
+    let tries = 0;
+    let over = false;
+
+    function makeSecret() {
+      return Array.from({ length: CODE_LENGTH }, () =>
+        Math.floor(Math.random() * 10)
+      );
+    }
+
+    // Exact matches first, then the remaining digits matched one to one,
+    // so a digit is only counted as often as it appears in the code.
+    function score(guess) {
+      const pool = secret.slice();
+      let exact = 0;
+
+      guess.forEach((d, i) => {
+        if (d === pool[i]) {
+          exact++;
+          pool[i] = null;
+        }
+      });
+
+      const leftovers = guess.filter((d, i) => d!== secret[i]);
+      let inCode = exact;
+
+      leftovers.forEach(d => {
+        const j = pool.indexOf(d);
+        if (j!== -1) {
+          inCode++;
+          pool[j] = null;
+        }
+      });
+
+      return { exact, inCode };
+    }
+
+    function readGuess() {
+      const guess = digitInputs.map(input => Number(input.value));
+      if (guess.some(v =>!Number.isInteger(v))) return null;
+      return guess;
+    }
+
+    function addHistory(guess, exact, inCode) {
+      const entry = document.createElement("div");
+      entry.className = "entry";
+
+      const attempt = document.createElement("div");
+      attempt.className = "attempt";
+      attempt.textContent = guess.join(" ");
+      entry.appendChild(attempt);
+
+      const feedback = document.createElement("div");
+      feedback.className = "feedback";
+      feedback.innerHTML =
+        "<span>Right place: <b>" + exact + "</b></span>" +
+                "<span>Correct numbers: <b>" + inCode + "</b></span>";
+      entry.appendChild(feedback);
+
+      history.prepend(entry);
+    }
+
+    function endGame(won) {
+      over = true;
+      guessBtn.disabled = true;
+      if (won) {
+        message.textContent = "Code cracked in " + tries +
+          (tries === 1? " guess. New code to play again.": " guesses. New code to play again.");
+        message.className = "message win";
+      } else {
+        message.textContent = "Out of guesses. The code was " + secret.join(" ") + ".";
+        message.className = "message lose";
+      }
+    }
+
+    function submitGuess() {
+      if (over) return;
+
+      const guess = readGuess();
+      if (guess === null) {
+        message.textContent = "Enter one digit in each box.";
+        message.className = "message";
+        return;
+      }
+
+      tries++;
+      const { exact, inCode } = score(guess);
+      addHistory(guess, exact, inCode);
+
+      if (exact === CODE_LENGTH) {
+        endGame(true);
+        return;
+      }
+      if (tries >= MAX_TRIES) {
+        endGame(false);
+        return;
+      }
+
+      message.textContent = "Not yet. " + (MAX_TRIES - tries) + " guesses left.";
+      message.className = "message";
+      clearInputs();
+    }
+
+    function clearInputs() {
+      digitInputs.forEach(input => (input.value = ""));
+      digitInputs[0].focus();
+    }
+
+    function newGame() {
+      secret = makeSecret();
+      tries = 0;
+      over = false;
+      guessBtn.disabled = false;
+      history.innerHTML = "";
+      message.textContent = "";
+      message.className = "message";
+      clearInputs();
+    }
+
+    digitInputs.forEach((input, i) => {
+      input.addEventListener("input", () => {
+        input.value = input.value.replace(/[^0-9]/g, "").slice(0, 1);
+        if (input.value && i < digitInputs.length - 1) {
+          digitInputs[i + 1].focus();
+        }
+      });
+      input.addEventListener("keydown", e => {
+        if (e.key === "Backspace" &&!input.value && i > 0) {
+          digitInputs[i - 1].focus();
+        }
+        if (e.key === "Enter") submitGuess();
+      });
+    });
+
+    guessBtn.addEventListener("click", submitGuess);
+    newBtn.addEventListener("click", newGame);
+
+    newGame();
+  </script>
+</body>
+</html>

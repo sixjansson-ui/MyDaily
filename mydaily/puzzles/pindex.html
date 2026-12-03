@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Puzzles</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --panel: #fffaf1;
+      --text: #2e2118;
+      --muted: #7a6a5c;
+      --border: #d9cbb8;
+      --accent: #8a5a3b;
+      --frame-2: #3a2519;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2.5rem 1rem 3rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    h1 {
+      font-size: 2rem;
+      color: var(--frame-2);
+      letter-spacing: -0.01em;
+    }
+    .subtitle { color: var(--muted); margin-top: 0.4rem; font-size: 0.92rem; }
+
+    .games {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .game {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.2rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+    .game:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(58, 37, 25, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .icon {
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .game-text { flex: 1; min-width: 0; }
+    .game-name { font-weight: 700; font-size: 1rem; }
+    .game-desc {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 0.15rem;
+      line-height: 1.35;
+    }
+
+    .chev {
+      flex: 0 0 auto;
+      color: var(--muted);
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .back {
+      margin-top: 2.2rem;
+      padding: 0.6rem 1.2rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .back:hover {
+      border-color: var(--accent);
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Puzzles</h1>
+    <p class="subtitle">Daily puzzle games. One a day, same idea each time.</p>
+  </header>
+
+  <div class="games">
+        <a class="game" href="codebreaker.html">
+      <div class="icon">&#128274;</div>
+      <div class="game-text">
+        <div class="game-name">Codebreaker</div>
+        <div class="game-desc">Crack the four-digit code one guess at a time.</div>
+      </div>
+      <div class="chev">&rsaquo;</div>
+    </a>
+        <a class="game" href="higherorlower.html">
+      <div class="icon">&#128290;</div>
+      <div class="game-text">
+        <div class="game-name">Higher or Lower</div>
+        <div class="game-desc">One hidden number a day. Guess, and it says higher or lower.</div>
+      </div>
+      <div class="chev">&rsaquo;</div>
+    </a>
+  </div>
+
+  <a class="back" href="../mydaily.html">Back to MyDaily</a>
+</body>
+</html>
